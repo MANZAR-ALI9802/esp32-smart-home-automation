@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Home Automation</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:monospace;background:#050a0f;color:#c8e6ff;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background:linear-gradient(rgba(0,212,255,0.03)1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.03)1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+.wrap{max-width:1000px;margin:0 auto;padding:16px;position:relative;z-index:1}
+h1{text-align:center;font-size:clamp(18px,4vw,30px);color:#00d4ff;letter-spacing:4px;text-transform:uppercase;padding:24px 0 8px}
+.sub{text-align:center;color:#4a7fa0;font-size:11px;letter-spacing:3px;margin-bottom:20px}
+.conn{display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap;margin-bottom:16px}
+.ci{display:flex;align-items:center;gap:6px;font-size:11px;color:#4a7fa0;letter-spacing:2px}
+.dot{width:8px;height:8px;border-radius:50%;background:#4a7fa0;transition:all .3s}
+.dot.on{background:#00ff88;box-shadow:0 0 10px #00ff88;animation:bl 2s infinite}
+.dot.off{background:#ff3355;box-shadow:0 0 10px #ff3355}
+@keyframes bl{50%{opacity:.4}}
+.ip-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:24px;flex-wrap:wrap}
+.ip-row label{color:#4a7fa0;font-size:11px;letter-spacing:2px}
+input[type=text],input[type=password]{background:#0b1520;border:1px solid #1a3a5c;color:#00d4ff;padding:8px 12px;border-radius:6px;font-family:monospace;font-size:13px;outline:none}
+input[type=text]{width:190px}
+input[type=password]{width:140px;letter-spacing:4px}
+input:focus{border-color:#00d4ff;box-shadow:0 0 12px rgba(0,212,255,.3)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+.card{background:#0b1520;border:1px solid #1a3a5c;border-radius:14px;padding:20px;position:relative;overflow:hidden;transition:border-color .3s}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#00d4ff,transparent);opacity:.5}
+.card:hover{border-color:#00d4ff}
+.ch{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.ci2{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.2)}
+.ct{font-size:12px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:#00d4ff}
+.cs{font-size:10px;color:#4a7fa0;margin-top:2px;letter-spacing:1px}
+.door-wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.door{width:100px;height:140px;border:3px solid #1a3a5c;border-radius:7px 7px 0 0;position:relative;background:rgba(0,20,40,.5);transition:all .5s;flex-shrink:0}
+.door.open{border-color:#00ff88;box-shadow:0 0 24px rgba(0,255,136,.3);transform:perspective(280px) rotateY(-35deg)}
+.door.locked{border-color:#ff3355;box-shadow:0 0 14px rgba(255,51,85,.2)}
+.knob{position:absolute;right:8px;top:50%;width:11px;height:11px;border-radius:50%;background:#ff6b35;box-shadow:0 0 8px rgba(255,107,53,.6);transform:translateY(-50%)}
+.lico{position:absolute;left:50%;top:35%;transform:translate(-50%,-50%);font-size:24px;transition:all .5s}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:16px;font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:600;margin-bottom:8px}
+.badge.locked{background:rgba(255,51,85,.12);border:1px solid #ff3355;color:#ff3355}
+.badge.open{background:rgba(0,255,136,.12);border:1px solid #00ff88;color:#00ff88}
+.badge.warn{background:rgba(255,204,0,.12);border:1px solid #ffcc00;color:#ffcc00}
+.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.btn{padding:9px 16px;border-radius:7px;font-family:monospace;font-size:12px;letter-spacing:2px;cursor:pointer;border:1px solid transparent;transition:all .2s;text-transform:uppercase;background:transparent}
+.btn-b{border-color:#00d4ff;color:#00d4ff}.btn-b:hover{background:#00d4ff;color:#050a0f;box-shadow:0 0 14px rgba(0,212,255,.5)}
+.btn-g{border-color:#00ff88;color:#00ff88}.btn-g:hover{background:#00ff88;color:#050a0f;box-shadow:0 0 14px rgba(0,255,136,.5)}
+.btn-r{border-color:#ff3355;color:#ff3355}.btn-r:hover{background:#ff3355;color:#fff;box-shadow:0 0 14px rgba(255,51,85,.5)}
+.btn-y{border-color:#ffcc00;color:#ffcc00}.btn-y:hover{background:#ffcc00;color:#050a0f}
+.btn-o{border-color:#ff6b35;color:#ff6b35}.btn-o:hover{background:#ff6b35;color:#fff}
+.trow{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid rgba(26,58,92,.5)}
+.trow:last-child{border-bottom:none}
+.tleft{display:flex;align-items:center;gap:10px}
+.tico{font-size:17px}
+.tl{font-size:13px;letter-spacing:1px}
+.ts{font-size:10px;color:#4a7fa0;margin-top:2px}
+.sw{position:relative;width:50px;height:26px;cursor:pointer}
+.sw input{opacity:0;width:0;height:0}
+.sl{position:absolute;inset:0;background:rgba(26,58,92,.8);border:1px solid #1a3a5c;border-radius:26px;transition:all .3s}
+.sl:before{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#4a7fa0;transition:all .3s}
+input:checked+.sl{background:rgba(0,255,136,.2);border-color:#00ff88}
+input:checked+.sl:before{transform:translateX(24px);background:#00ff88;box-shadow:0 0 10px rgba(0,255,136,.5)}
+.fan-svg{width:80px;height:80px;display:block;margin:6px auto}
+.fb{transform-origin:50px 50px}
+.fb.spin{animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.sldr{width:100%;margin:10px 0;-webkit-appearance:none;height:6px;border-radius:3px;outline:none;cursor:pointer;background:linear-gradient(90deg,#00d4ff var(--p,50%),#1a3a5c var(--p,50%))}
+.sldr::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:#00d4ff;border:2px solid #050a0f;cursor:pointer;box-shadow:0 0 10px rgba(0,212,255,.5)}
+.splab{display:flex;justify-content:space-between;font-size:10px;color:#4a7fa0;margin-bottom:4px}
+.sbox{background:rgba(0,0,0,.35);border:1px solid #1a3a5c;border-radius:9px;padding:10px;text-align:center;margin-top:12px}
+.sv{font-size:17px;font-weight:700;color:#00d4ff;font-family:monospace}
+.sl2{font-size:9px;color:#4a7fa0;letter-spacing:1px;margin-top:3px}
+.log{background:rgba(0,0,0,.4);border:1px solid #1a3a5c;border-radius:9px;padding:11px;height:115px;overflow-y:auto;font-size:11px;line-height:1.7;margin-top:12px}
+.log::-webkit-scrollbar{width:3px}
+.log::-webkit-scrollbar-thumb{background:#1a3a5c;border-radius:2px}
+.ll{display:flex;gap:8px}
+.lt{color:#4a7fa0;flex-shrink:0}
+.lm.ok{color:#00ff88}.lm.er{color:#ff3355}.lm.in{color:#00d4ff}.lm.wn{color:#ffcc00}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:#0b1520;padding:11px 22px;border-radius:9px;font-size:12px;letter-spacing:2px;transition:transform .3s;z-index:999;border:1px solid #00d4ff;box-shadow:0 0 16px rgba(0,212,255,.4)}
+#toast.show{transform:translateX(-50%) translateY(0)}
+#toast.ok{border-color:#00ff88;color:#00ff88;box-shadow:0 0 16px rgba(0,255,136,.4)}
+#toast.er{border-color:#ff3355;color:#ff3355;box-shadow:0 0 16px rgba(255,51,85,.4)}
+#toast.wn{border-color:#ffcc00;color:#ffcc00}
+#ovl{display:none;position:fixed;inset:0;border:4px solid #ff3355;background:rgba(255,51,85,.06);z-index:50;pointer-events:none;animation:bk 1s ease-in-out infinite}
+@keyframes bk{50%{opacity:.2}}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+
+/* GAS ALERT PULSE */
+#gasCard { transition: all 0.5s; }
+.badge.warn-pulse {
+  animation: pulse-red 1s infinite;
+}
+@keyframes pulse-red {
+  0% { box-shadow: 0 0 0px #ff3355; }
+  50% { box-shadow: 0 0 20px #ff3355; }
+  100% { box-shadow: 0 0 0px #ff3355; }
+}
+</style>
+</head>
+<body>
+<div id="ovl"></div>
+<div class="wrap">
+
+<h1>🏠 Home Automation</h1>
+<p class="sub">ESP32 · RFID · Keypad · WiFi · Bluetooth</p>
+
+<div class="conn">
+  <div class="ci"><div class="dot" id="dWifi"></div>WIFI</div>
+  <div class="ci"><div class="dot" id="dApi"></div>API</div>
+  <div class="ci"><div class="dot" id="dBuzz"></div>BUZZER</div>
+</div>
+
+<div class="ip-row">
+  <label>ESP32 IP:</label>
+  <input type="text" id="ipInp" value="192.168.1.100" placeholder="192.168.1.100"/>
+  <button class="btn btn-b" onclick="connect()">CONNECT</button>
+</div>
+
+<div class="grid">
+
+<div class="card">
+  <div class="ch">
+    <div class="ci2">🔐</div>
+    <div><div class="ct">Door Lock</div><div class="cs">RFID + KEYPAD + WIFI</div></div>
+  </div>
+  <div class="door-wrap">
+    <div class="door locked" id="dFrame">
+      <div class="lico" id="dIcon">🔒</div>
+      <div class="knob"></div>
+    </div>
+    <div>
+      <div class="badge locked" id="dBadge">● LOCKED</div>
+      <div style="font-size:10px;color:#4a7fa0;margin-top:6px">
+        FAILS: <span id="failC" style="color:#ffcc00">0</span>/3 &nbsp;
+        WRONG CARD: <span id="wcC" style="color:#ffcc00">0</span>/3
+      </div>
+      <div style="font-size:10px;color:#4a7fa0;margin-top:4px" id="modeL">MODE: NORMAL</div>
+    </div>
+  </div>
+  <div class="row" style="margin-top:14px">
+    <input type="password" id="pwdInp" placeholder="Password" maxlength="8"/>
+    <button class="btn btn-g" onclick="doorOpen()">OPEN</button>
+  </div>
+  <div class="row">
+    <button class="btn btn-r" onclick="doorLock()">🔒 LOCK</button>
+    <button class="btn btn-y" onclick="doReset()">⚠ RESET</button>
+    <button class="btn btn-o" onclick="buzzStop()">🔇 BUZZ OFF</button>
+  </div>
+  <div style="margin-top:12px;padding:8px 12px;background:rgba(255,204,0,.06);border:1px solid rgba(255,204,0,.2);border-radius:7px;font-size:10px;color:#4a7fa0;line-height:1.8">
+    <span style="color:#ffcc00">★ MASTER CARD:</span> 32A9681C — resets everything<br>
+    <span style="color:#ffcc00">★ MASTER PWD:</span> 9999 — after 3 fails
+  </div>
+</div>
+
+<div class="card">
+  <div class="ch">
+    <div class="ci2">💡</div>
+    <div><div class="ct">Room Light</div><div class="cs">RELAY · GPIO 32</div></div>
+  </div>
+  <div class="trow" style="border-bottom:none">
+    <div class="tleft">
+      <span class="tico" id="lIco">🔦</span>
+      <div><div class="tl">Room Light</div><div class="ts" id="lSub">STATUS: OFF</div></div>
+    </div>
+    <label class="sw">
+      <input type="checkbox" id="lSw" onchange="lightToggle(this.checked)"/>
+      <span class="sl"></span>
+    </label>
+  </div>
+  <div class="sbox" style="margin-top:16px">
+    <div class="sv" id="lStat" style="font-size:22px">OFF</div>
+    <div class="sl2">LIGHT STATUS</div>
+  </div>
+  <div class="row" style="margin-top:14px">
+    <button class="btn btn-g" onclick="lightSet(true)"  style="flex:1">💡 ON</button>
+    <button class="btn btn-r" onclick="lightSet(false)" style="flex:1">🔦 OFF</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="ch">
+    <div class="ci2">🌀</div>
+    <div><div class="ct">Fan</div><div class="cs">L298N · GPIO2 IN1 · GPIO14 ENA</div></div>
+  </div>
+  <svg class="fan-svg" viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="48" fill="rgba(0,20,40,.8)" stroke="rgba(26,58,92,.6)" stroke-width="1"/>
+    <g class="fb" id="fBlades">
+      <ellipse cx="50" cy="24" rx="10" ry="18" fill="rgba(0,212,255,.5)" stroke="rgba(0,212,255,.8)" stroke-width="1"/>
+      <ellipse cx="50" cy="24" rx="10" ry="18" fill="rgba(0,212,255,.5)" stroke="rgba(0,212,255,.8)" stroke-width="1" transform="rotate(120 50 50)"/>
+      <ellipse cx="50" cy="24" rx="10" ry="18" fill="rgba(0,212,255,.5)" stroke="rgba(0,212,255,.8)" stroke-width="1" transform="rotate(240 50 50)"/>
+    </g>
+    <circle cx="50" cy="50" r="6" fill="rgba(0,50,80,.9)" stroke="rgba(0,212,255,.6)" stroke-width="2"/>
+  </svg>
+  <div class="trow" style="border-bottom:none;padding-bottom:6px">
+    <div class="tleft">
+      <span class="tico">🌀</span>
+      <div><div class="tl">Fan Power</div><div class="ts" id="fSub">SPEED: 78%</div></div>
+    </div>
+    <label class="sw">
+      <input type="checkbox" id="fSw" onchange="fanToggle(this.checked)"/>
+      <span class="sl"></span>
+    </label>
+  </div>
+  <div class="splab"><span>0%</span><span id="fPct">78%</span><span>100%</span></div>
+  <input type="range" class="sldr" id="fSldr" min="0" max="255" value="200"
+         oninput="fSlide(this.value)" onchange="fanSpeed(this.value)"/>
+  <div class="row">
+    <button class="btn btn-b" onclick="fPre(64)"  style="flex:1">25%</button>
+    <button class="btn btn-b" onclick="fPre(128)" style="flex:1">50%</button>
+    <button class="btn btn-b" onclick="fPre(200)" style="flex:1">78%</button>
+    <button class="btn btn-b" onclick="fPre(255)" style="flex:1">MAX</button>
+  </div>
+</div>
+
+<div class="card" id="gasCard">
+  <div class="ch">
+    <div class="ci2">☣️</div>
+    <div><div class="ct">Gas Monitor</div><div class="cs">MQ5 · GPIO 34 (AO) · GPIO 35 (DO)</div></div>
+  </div>
+  
+  <div class="badge locked" id="gBadge" style="width:100%; justify-content:center; margin-bottom:15px; display:none;">
+    ⚠️ GAS LEAK DETECTED
+  </div>
+
+  <div class="sbox" style="margin-top:0;">
+    <div class="sv" id="gVal">0</div>
+    <div class="sl2">ANALOG GAS LEVEL (0-4095)</div>
+  </div>
+
+  <div class="trow" style="border-bottom:none; margin-top:10px;">
+    <div class="tleft">
+      <span class="tico" id="gIco">✅</span>
+      <div><div class="tl">Air Quality</div><div class="ts" id="gSub">STATUS: CLEAN</div></div>
+    </div>
+  </div>
+
+  <div class="log" id="gLog" style="height:80px; margin-top:10px; border-color:rgba(0,212,255,0.1)">
+    <div class="ll"><span class="lt">INFO</span><span class="lm in">Sensor warming up...</span></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="ch">
+    <div class="ci2">📡</div>
+    <div><div class="ct">System Status</div><div class="cs">LIVE · AUTO REFRESH 3s</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+    <div class="sbox"><div class="sv" id="sDoor" style="font-size:13px;color:#ff3355">LOCKED</div><div class="sl2">DOOR</div></div>
+    <div class="sbox"><div class="sv" id="sMode" style="font-size:11px;color:#00ff88">NORMAL</div><div class="sl2">MODE</div></div>
+    <div class="sbox"><div class="sv" id="sBuzz" style="font-size:12px;color:#4a7fa0">OFF</div><div class="sl2">BUZZER</div></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;margin-bottom:6px">
+    <span style="font-size:10px;color:#4a7fa0;letter-spacing:2px">ACTIVITY LOG</span>
+    <button class="btn" style="padding:3px 8px;font-size:9px;border-color:#1a3a5c;color:#4a7fa0" onclick="clrLog()">CLR</button>
+  </div>
+  <div class="log" id="logP">
+    <div class="ll"><span class="lt">--:--:--</span><span class="lm in">Waiting for connection...</span></div>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <button class="btn btn-b" onclick="getStatus()" style="flex:1">↻ REFRESH</button>
+    <button class="btn btn-y" onclick="doReset()">⚠ RESET</button>
+  </div>
+</div>
+
+</div><p style="text-align:center;padding:24px 0 16px;font-size:10px;color:#4a7fa0;letter-spacing:2px">
+  ESP32 HOME AUTOMATION · RFID · KEYPAD · WIFI + BLUETOOTH
+</p>
+</div><div id="toast">MSG</div>
+
+<script>
+let IP  = '192.168.1.100';
+let tmr = null;
+let lastGasAlert = false; // Track state changes for logging
+
+// toast
+function toast(msg, type='in') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'show ' + type;
+  clearTimeout(t._t); t._t = setTimeout(() => t.className='', 2800);
+}
+
+// log
+function log(msg, type='in') {
+  const p  = document.getElementById('logP');
+  const ts = new Date().toTimeString().slice(0,8);
+  const d  = document.createElement('div');
+  d.className = 'll';
+  d.innerHTML = `<span class="lt">${ts}</span><span class="lm ${type}">${msg}</span>`;
+  p.appendChild(d); p.scrollTop = p.scrollHeight;
+  while (p.children.length > 60) p.removeChild(p.firstChild);
+}
+function clrLog() { document.getElementById('logP').innerHTML = ''; }
+
+// dot
+function dot(id, on) {
+  const d = document.getElementById(id);
+  d.className = 'dot ' + (on ? 'on' : 'off');
+}
+
+// api
+async function GET(path) {
+  const r = await fetch(`http://${IP}${path}`, { signal: AbortSignal.timeout(4000) });
+  return r.json();
+}
+async function POST(path, body) {
+  const r = await fetch(`http://${IP}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(4000)
+  });
+  return r.json();
+}
+
+// connect
+function connect() {
+  IP = document.getElementById('ipInp').value.trim();
+  log(`Connecting to ${IP}...`);
+  getStatus();
+  clearInterval(tmr);
+  tmr = setInterval(getStatus, 3000);
+}
+
+// status
+async function getStatus() {
+  try {
+    const d = await GET('/status');
+    applyStatus(d);
+    dot('dWifi', true); dot('dApi', true);
+  } catch(e) {
+    dot('dWifi', false); dot('dApi', false);
+    log('Unreachable: ' + e.message, 'er');
+  }
+}
+
+function applyStatus(d) {
+  // door
+  const sl = d.sys_locked || d.rfid_locked;
+  const am = d.await_master;
+  updateDoor(d.door_locked, sl, am);
+  document.getElementById('failC').textContent = d.fail_count ?? 0;
+  document.getElementById('wcC').textContent   = d.wrong_card ?? 0;
+  const mode = d.sys_locked ? 'SYS LOCKED' : d.rfid_locked ? 'RFID LOCKED' : am ? 'ENTER MASTER' : 'NORMAL';
+  const mcol = (d.sys_locked || d.rfid_locked) ? '#ff3355' : am ? '#ffcc00' : '#4a7fa0';
+  document.getElementById('modeL').textContent = 'MODE: ' + mode;
+  document.getElementById('modeL').style.color = mcol;
+  // light
+  document.getElementById('lSw').checked = d.light;
+  updateLight(d.light);
+  // fan
+  document.getElementById('fSw').checked = d.fan;
+  const spd = d.fan_speed ?? 200;
+  fSlide(spd);
+  updateFan(d.fan, spd);
+  // buzzer
+  const bz = d.buzzer;
+  dot('dBuzz', bz);
+  document.getElementById('sBuzz').textContent  = bz ? 'ON' : 'OFF';
+  document.getElementById('sBuzz').style.color  = bz ? '#ff3355' : '#4a7fa0';
+  // stats
+  document.getElementById('sDoor').textContent = d.door_locked ? 'LOCKED' : 'OPEN';
+  document.getElementById('sDoor').style.color = d.door_locked ? '#ff3355' : '#00ff88';
+  document.getElementById('sMode').textContent = mode;
+  document.getElementById('sMode').style.color = mcol;
+  // overlay
+  document.getElementById('ovl').style.display = sl ? 'block' : 'none';
+
+  // NEW GAS LOGIC
+  const gVal = d.gas_level ?? 0;
+  const gAlert = d.gas_alert ?? false;
+  
+  document.getElementById('gVal').textContent = gVal;
+  const gBadge = document.getElementById('gBadge');
+  const gIco = document.getElementById('gIco');
+  const gSub = document.getElementById('gSub');
+  const gCard = document.getElementById('gasCard');
+
+  if (gAlert) {
+    gBadge.style.display = 'inline-flex';
+    gIco.textContent = '🚨';
+    gSub.textContent = 'STATUS: LEAK DETECTED';
+    gSub.style.color = '#ff3355';
+    gCard.style.borderColor = '#ff3355';
+    if(!lastGasAlert) {
+      log("GAS ALERT TRIGGERED!", "er");
+      toast("DANGER: GAS DETECTED!", "er");
+    }
+  } else {
+    gBadge.style.display = 'none';
+    gIco.textContent = '✅';
+    gSub.textContent = 'STATUS: CLEAN';
+    gSub.style.color = '#4a7fa0';
+    gCard.style.borderColor = '#1a3a5c';
+    if(lastGasAlert) log("Gas level returned to normal", "ok");
+  }
+  lastGasAlert = gAlert;
+}
+
+// door
+function updateDoor(locked, sysLock, awMaster) {
+  const f = document.getElementById('dFrame');
+  const i = document.getElementById('dIcon');
+  const b = document.getElementById('dBadge');
+  if (sysLock) {
+    f.className='door locked'; i.textContent='🚫';
+    b.className='badge warn'; b.textContent='● SYSTEM LOCKED';
+  } else if (awMaster) {
+    f.className='door locked'; i.textContent='🔑';
+    b.className='badge warn'; b.textContent='● ENTER MASTER CODE';
+  } else if (locked) {
+    f.className='door locked'; i.textContent='🔒';
+    b.className='badge locked'; b.textContent='● LOCKED';
+  } else {
+    f.className='door open'; i.textContent='🔓';
+    b.className='badge open'; b.textContent='● OPEN';
+  }
+}
+
+async function doorOpen() {
+  const pwd = document.getElementById('pwdInp').value;
+  try {
+    const d = await POST('/door', { action:'open', password:pwd });
+    if (d.ok) { log('Door open: ' + d.msg, 'ok'); toast(d.msg, 'ok'); getStatus(); }
+    else       { log('Failed: ' + d.msg, 'er'); toast(d.msg, 'er'); shake(); }
+  } catch(e)  { log('Error: ' + e.message, 'er'); toast('Connection error','er'); }
+}
+
+async function doorLock() {
+  try {
+    const d = await POST('/door', { action:'lock', password:'' });
+    if (d.ok) { log('Door locked', 'ok'); toast(d.msg,'ok'); getStatus(); }
+  } catch(e)  { log('Error: '+e.message,'er'); }
+}
+
+function shake() {
+  const f=document.getElementById('dFrame');
+  f.style.animation='sh .4s ease';
+  setTimeout(()=>f.style.animation='',500);
+}
+document.head.insertAdjacentHTML('beforeend','<style>@keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}</style>');
+
+async function doReset() {
+  try {
+    const d = await POST('/reset', {});
+    log('System reset', 'wn'); toast('Reset OK','ok'); getStatus();
+  } catch(e) { log('Reset error','er'); }
+}
+
+async function buzzStop() {
+  try {
+    await POST('/buzzer/stop', {});
+    log('Buzzer stopped','wn'); toast('Buzzer OFF','ok'); getStatus();
+  } catch(e) { log('Buzz stop error','er'); }
+}
+
+// light
+async function lightToggle(state) {
+  try {
+    await POST('/light', { state });
+    log('Light → '+(state?'ON':'OFF'), state?'ok':'in');
+    updateLight(state);
+  } catch(e) { log('Light error','er'); }
+}
+function lightSet(state) {
+  document.getElementById('lSw').checked = state;
+  lightToggle(state);
+}
+function updateLight(on) {
+  document.getElementById('lIco').textContent  = on ? '💡' : '🔦';
+  document.getElementById('lSub').textContent  = 'STATUS: '+(on?'ON':'OFF');
+  document.getElementById('lStat').textContent = on ? 'ON' : 'OFF';
+  document.getElementById('lStat').style.color = on ? '#00ff88' : '#4a7fa0';
+}
+
+// fan
+async function fanToggle(state) {
+  const spd = parseInt(document.getElementById('fSldr').value);
+  try {
+    await POST('/fan', { state, speed:spd });
+    log('Fan → '+(state?'ON':'OFF'), state?'ok':'in');
+    updateFan(state, spd);
+  } catch(e) { log('Fan error','er'); }
+}
+async function fanSpeed(val) {
+  const state = document.getElementById('fSw').checked;
+  try {
+    await POST('/fan', { state, speed:parseInt(val) });
+    updateFan(state, val);
+  } catch(e) { log('Fan speed error','er'); }
+}
+function fSlide(val) {
+  const pct = Math.round(val/255*100);
+  document.getElementById('fSldr').value = val;
+  document.getElementById('fPct').textContent = pct+'%';
+  document.getElementById('fSub').textContent = 'SPEED: '+pct+'%';
+  document.getElementById('fSldr').style.setProperty('--p', pct+'%');
+}
+function fPre(v) { fSlide(v); fanSpeed(v); }
+function updateFan(on, spd) {
+  const b = document.getElementById('fBlades');
+  if (on) { b.style.animationDuration=(2-(spd/255)*1.5)+'s'; b.className='fb spin'; }
+  else b.className='fb';
+}
+
+// init
+window.addEventListener('load', () => {
+  fSlide(200);
+  log('Interface loaded. Enter ESP32 IP and click CONNECT.','in');
+});
+</script>
+</body>
+</html>
